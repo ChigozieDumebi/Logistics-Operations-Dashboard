@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logistics Operations Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --navy: #0b3c6f;
+      --blue: #1479d1;
+      --green: #16865c;
+      --orange: #df6c22;
+      --red: #c74335;
+      --page: #f4f7fb;
+      --card: #ffffff;
+      --line: #d9e2ec;
+      --text: #102a43;
+      --muted: #627d98;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--page);
+      color: var(--text);
+    }
+
+    main {
+      max-width: 1180px;
+      margin: auto;
+      padding: 32px 20px 50px;
+    }
+
+    .eyebrow {
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 8px 0;
+      color: var(--navy);
+      font-size: 34px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 760px;
+      line-height: 1.5;
+    }
+
+    .notice {
+      margin: 20px 0;
+      padding: 12px;
+      border-left: 4px solid var(--blue);
+      background: #e8f4ff;
+      color: #234a70;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .panel, .kpi {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--muted);
+    }
+
+    select, button {
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    select {
+      min-width: 190px;
+      border: 1px solid #bcccdc;
+      background: white;
+    }
+
+    button {
+      border: none;
+      background: var(--navy);
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi small {
+      color: var(--muted);
+      font-weight: bold;
+    }
+
+    .kpi strong {
+      display: block;
+      font-size: 24px;
+      margin-top: 7px;
+      color: var(--navy);
+    }
+
+    .good { color: var(--green) !important; }
+    .danger { color: var(--red) !important; }
+
+    .charts {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+    }
+
+    .chart-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px;
+      min-height: 320px;
+    }
+
+    .chart-box h2, .panel h2 {
+      font-size: 17px;
+      color: var(--navy);
+      margin: 0 0 5px;
+    }
+
+    .chart-box p, .panel p {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 14px;
+    }
+
+    .chart-wrap {
+      height: 245px;
+    }
+
+    .recommendations {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .recommendation {
+      background: #f8fbff;
+      border: 1px solid #cfe1f1;
+      border-radius: 8px;
+      padding: 15px;
+    }
+
+    .recommendation small {
+      color: var(--blue);
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .recommendation h3 {
+      color: var(--navy);
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .recommendation p {
+      line-height: 1.5;
+      font-size: 13px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px 7px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .late { color: var(--red); font-weight: bold; }
+    .delivered { color: var(--green); font-weight: bold; }
+
+    @media (max-width: 850px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .charts, .recommendations { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 450px) {
+      .kpis { grid-template-columns: 1fr; }
+      h1 { font-size: 27px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <div class="eyebrow">Portfolio Case Study</div>
+
+    <h1>Logistics Operations Dashboard</h1>
+
+    <p class="subtitle">   
+  Built and analysed by Dumebi Chigozie as a transport-tech portfolio project.
+  It analyses delivery performance, route delays, fleet utilization, delivery costs,
+  and operational issues for a simulated Lagos-based last-mile delivery company.
+    </p>
+
+    <div class="notice">
+      This dashboard uses a realistic synthetic 90-day Lagos delivery dataset.
+      It is a portfolio simulation and does not use real company or customer data.
+    </div>
+
+    <section class="panel filters">
+      <label>
+        Route
+        <select id="routeFilter">
+          <option value="All">All routes</option>
+        </select>
+      </label>
+
+      <label>
+        Vehicle type
+        <select id="vehicleFilter">
+          <option value="All">All vehicle types</option>
+        </select>
+      </label>
+
+      <button id="resetButton">Reset filters</button>
+    </section>
+
+    <section class="kpis">
+      <article class="kpi">
+        <small>Total deliveries</small>
+        <strong id="totalDeliveries">0</strong>
+      </article>
+
+      <article class="kpi">
+        <small>On-time delivery rate</small>
+        <strong class="good" id="onTimeRate">0%</strong>
+      </article>
+
+      <article class="kpi">
+        <small>Late delivery rate</small>
+        <strong class="danger" id="lateRate">0%</strong>
+      </article>
+
+      <article class="kpi">
+        <small>Average cost per delivery</small>
+        <strong id="averageCost">₦0</strong>
+      </article>
+
+      <article class="kpi">
+        <small>Average fleet utilization</small>
+        <strong id="utilization">0%</strong>
+      </article>
+    </section>
+
+    <section class="charts">
+      <article class="chart-box">
+        <h2>Weekly delivery performance</h2>
+        <p>Completed, late, and failed deliveries by week.</p>
+        <div class="chart-wrap">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </article>
+
+      <article class="chart-box">
+        <h2>Late-delivery rate by route</h2>
+        <p>Routes with the biggest reliability issue.</p>
+        <div class="chart-wrap">
+          <canvas id="routeChart"></canvas>
+        </div>
+      </article>
+
+      <article class="chart-box">
+        <h2>Reasons for late or failed delivery</h2>
+        <p>Operational causes requiring attention.</p>
+        <div class="chart-wrap">
+          <canvas id="reasonChart"></canvas>
+        </div>
+      </article>
+
+      <article class="chart-box">
+        <h2>Cost and utilization by vehicle type</h2>
+        <p>Average delivery cost compared with fleet utilization.</p>
+        <div class="chart-wrap">
+          <canvas id="vehicleChart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <h2>Product recommendations</h2>
+      <p>Data should lead to action, not only reporting.</p>
+
+      <div class="recommendations">
+        <article class="recommendation">
+          <small>Recommendation 1</small>
+          <h3>Add delivery-slot confirmation</h3>
+          <p>
+            Customer unavailability causes failed deliveries. Let customers select
+            and confirm a preferred delivery time before dispatch.
+          </p>
+        </article>
+
+        <article class="recommendation">
+          <small>Recommendation 2</small>
+          <h3>Create peak-hour route rules</h3>
+          <p>
+            Use late-delivery patterns to change delivery windows or recommend
+            alternative routes before dispatch.
+          </p>
+        </article>
+
+        <article class="recommendation">
+          <small>Recommendation 3</small>
+          <h3>Trigger ETA-breach alerts</h3>
+          <p>
+            Notify dispatchers when a delivery exceeds its planned ETA so they
+            can act before a customer complains.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <h2>Route performance table</h2>
+      <p>Use this evidence to explain how you would prioritise improvements.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Route</th>
+              <th>Total</th>
+              <th>On time</th>
+              <th>Late</th>
+              <th>Failed</th>
+              <th>Late rate</th>
+              <th>Average cost</th>
+              <th>Primary issue</th>
+            </tr>
+          </thead>
+          <tbody id="routeTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const routes = [
+      { name: "Ikeja - Lekki", traffic: 1.35, km: 31 },
+      { name: "Yaba - Victoria Island", traffic: 1.22, km: 18 },
+      { name: "Surulere - Lekki", traffic: 1.28, km: 28 },
+      { name: "Ogba - Ikoyi", traffic: 1.15, km: 25 },
+      { name: "Maryland - Ajah", traffic: 1.42, km: 36 },
+      { name: "Oshodi - Festac", traffic: 1.10, km: 23 }
+    ];
+
+    const vehicles = [
+      { name: "Bike", baseCost: 1750, baseUtilization: 82 },
+      { name: "Van", baseCost: 3550, baseUtilization: 74 },
+      { name: "Truck", baseCost: 6400, baseUtilization: 67 }
+    ];
+
+    const delayReasons = [
+      "Traffic congestion",
+      "Customer unavailable",
+      "Vehicle issue",
+      "Address issue",
+      "Weather"
+    ];
+
+    const deliveries = [];
+    const startDate = new Date("2026-04-01T08:00:00");
+
+    for (let i = 0; i < 720; i++) {
+      const route = routes[i % routes.length];
+      const vehicle = vehicles[(i * 7 + 2) % vehicles.length];
+
+      const date = new Date(startDate);
+      date.setDate(startDate.getDate() + (i % 90));
+
+      const score = (i * 37 + (i % 17)) % 100;
+      const peakHour = i % 5 === 0 || i % 11 === 0;
+
+      let status =
+        score < 70 - (route.traffic - 1) * 20 - (peakHour ? 6 : 0)
+          ? "Delivered"
+          : score < 91
+          ? "Late"
+          : "Failed";
+
+      if (route.name === "Maryland - Ajah" && status !== "Delivered" && score < 95) {
+        status = score < 76 ? "Late" : "Failed";
+      }
+
+      const reason =
+        status === "Delivered"
+          ? "None"
+          : delayReasons[(i * 3 + Math.floor(route.traffic * 10)) % delayReasons.length];
+
+      deliveries.push({
+        orderId: `ORD-${String(i + 1).padStart(4, "0")}`,
+        date: date.toISOString().slice(0, 10),
+        route: route.name,
+        vehicle: vehicle.name,
+        status,
+        reason,
+        cost: Math.round(vehicle.baseCost + route.km * 61 + (i % 9) * 115),
+        utilization: Math.min(96, vehicle.baseUtilization + (i % 15) - 7)
+      });
+    }
+
+    const routeFilter = document.getElementById("routeFilter");
+    const vehicleFilter = document.getElementById("vehicleFilter");
+    const resetButton = document.getElementById("resetButton");
+
+    const totalDeliveries = document.getElementById("totalDeliveries");
+    const onTimeRate = document.getElementById("onTimeRate");
+    const lateRate = document.getElementById("lateRate");
+    const averageCost = document.getElementById("averageCost");
+    const utilization = document.getElementById("utilization");
+    const routeTable = document.getElementById("routeTable");
+
+    let weeklyChart;
+    let routeChart;
+    let reasonChart;
+    let vehicleChart;
+
+    const currency = new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      maximumFractionDigits: 0
+    });
+
+    function average(values) {
+      return values.length
+        ? values.reduce((sum, value) => sum + value, 0) / values.length
+        : 0;
+    }
+
+    function percentage(value, total) {
+      return total ? `${((value / total) * 100).toFixed(1)}%` : "0%";
+    }
+
+    function groupBy(items, key) {
+      return items.reduce((groups, item) => {
+        const group = typeof key === "function" ? key(item) : item[key];
+        if (!groups[group]) groups[group] = [];
+        groups[group].push(item);
+        return groups;
+      }, {});
+    }
+
+    function populateFilters() {
+      [...new Set(deliveries.map(item => item.route))].forEach(route => {
+        routeFilter.insertAdjacentHTML("beforeend", `<option value="${route}">${route}</option>`);
+      });
+
+      [...new Set(deliveries.map(item => item.vehicle))].forEach(vehicle => {
+        vehicleFilter.insertAdjacentHTML("beforeend", `<option value="${vehicle}">${vehicle}</option>`);
+      });
+    }
+
+    function createChart(oldChart, canvasId, type, data, options = {}) {
+      if (oldChart) oldChart.destroy();
+
+      return new Chart(document.getElementById(canvasId), {
+        type,
+        data,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom" }
+          },
+          ...options
+        }
+      });
+    }
+
+    function updateDashboard() {
+      const filteredData = deliveries.filter(item => {
+        const routeMatch =
+          routeFilter.value === "All" || item.route === routeFilter.value;
+
+        const vehicleMatch =
+          vehicleFilter.value === "All" || item.vehicle === vehicleFilter.value;
+
+        return routeMatch && vehicleMatch;
+      });
+
+      const delivered = filteredData.filter(item => item.status === "Delivered").length;
+      const late = filteredData.filter(item => item.status === "Late").length;
+      const failed = filteredData.filter(item => item.status === "Failed").length;
+
+      totalDeliveries.textContent = filteredData.length;
+      onTimeRate.textContent = percentage(delivered, filteredData.length);
+      lateRate.textContent = percentage(late, filteredData.length);
+      averageCost.textContent = currency.format(average(filteredData.map(item => item.cost)));
+      utilization.textContent = `${average(filteredData.map(item => item.utilization)).toFixed(0)}%`;
+
+      const weeklyGroups = groupBy(filteredData, item => {
+        const orderDate = new Date(item.date);
+        const week = Math.floor((orderDate - startDate) / (7 * 24 * 60 * 60 * 1000)) + 1;
+        return `Week ${week}`;
+      });
+
+      const weeks = Object.keys(weeklyGroups);
+
+      weeklyChart = createChart(
+        weeklyChart,
+        "weeklyChart",
+        "bar",
+        {
+          labels: weeks,
+          datasets: [
+            {
+              label: "On time",
+              data: weeks.map(week =>
+                weeklyGroups[week].filter(item => item.status === "Delivered").length
+              ),
+              backgroundColor: "#16865c"
+            },
+            {
+              label: "Late",
+              data: weeks.map(week =>
+                weeklyGroups[week].filter(item => item.status === "Late").length
+              ),
+              backgroundColor: "#df6c22"
+            },
+            {
+              label: "Failed",
+              data: weeks.map(week =>
+                weeklyGroups[week].filter(item => item.status === "Failed").length
+              ),
+              backgroundColor: "#c74335"
+            }
+          ]
+        },
+        {
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true }
+          }
+        }
+      );
+
+      const routeGroups = groupBy(filteredData, "route");
+      const routeNames = Object.keys(routeGroups);
+
+      routeChart = createChart(
+        routeChart,
+        "routeChart",
+        "bar",
+        {
+          labels: routeNames,
+          datasets: [
+            {
+              label: "Late-delivery rate (%)",
+              data: routeNames.map(route => {
+                const routeData = routeGroups[route];
+                const routeLate = routeData.filter(item => item.status === "Late").length;
+                return Number(((routeLate / routeData.length) * 100).toFixed(1));
+              }),
+              backgroundColor: "#df6c22"
+            }
+          ]
+        },
+        {
+          indexAxis: "y",
+          scales: {
+            x: {
+              beginAtZero: true,
+              max: 60,
+              ticks: { callback: value => `${value}%` }
+            }
+          }
+        }
+      );
+
+      const problemDeliveries = filteredData.filter(item => item.reason !== "None");
+      const reasonGroups = groupBy(problemDeliveries, "reason");
+
+      reasonChart = createChart(
+        reasonChart,
+        "reasonChart",
+        "doughnut",
+        {
+          labels: Object.keys(reasonGroups),
+          datasets: [
+            {
+              data: Object.values(reasonGroups).map(items => items.length),
+              backgroundColor: ["#1479d1", "#df6c22", "#c74335", "#7a5af8", "#16865c"]
+            }
+          ]
+        }
+      );
+
+      const vehicleGroups = groupBy(filteredData, "vehicle");
+      const vehicleNames = Object.keys(vehicleGroups);
+
+      vehicleChart = createChart(
+        vehicleChart,
+        "vehicleChart",
+        "bar",
+        {
+          labels: vehicleNames,
+          datasets: [
+            {
+              label: "Average cost (NGN)",
+              data: vehicleNames.map(vehicle =>
+                Math.round(average(vehicleGroups[vehicle].map(item => item.cost)))
+              ),
+              backgroundColor: "#1479d1",
+              yAxisID: "y"
+            },
+            {
+              label: "Utilisation (%)",
+              data: vehicleNames.map(vehicle =>
+                Number(average(vehicleGroups[vehicle].map(item => item.utilization)).toFixed(1))
+              ),
+              backgroundColor: "#16865c",
+              yAxisID: "y1"
+            }
+          ]
+        },
+        {
+          scales: {
+            y: { beginAtZero: true },
+            y1: {
+              position: "right",
+              beginAtZero: true,
+              max: 100,
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      );
+
+      routeTable.innerHTML = routeNames
+        .map(route => {
+          const routeData = routeGroups[route];
+          const completed = routeData.filter(item => item.status === "Delivered").length;
+          const lateDeliveries = routeData.filter(item => item.status === "Late").length;
+          const failedDeliveries = routeData.filter(item => item.status === "Failed").length;
+
+          const routeProblems = groupBy(
+            routeData.filter(item => item.reason !== "None"),
+            "reason"
+          );
+
+          const primaryIssue =
+            Object.keys(routeProblems).sort(
+              (a, b) => routeProblems[b].length - routeProblems[a].length
+            )[0] || "None";
+
+          return `
+            <tr>
+              <td>${route}</td>
+              <td>${routeData.length}</td>
+              <td class="delivered">${completed}</td>
+              <td class="late">${lateDeliveries}</td>
+              <td>${failedDeliveries}</td>
+              <td class="late">${percentage(lateDeliveries, routeData.length)}</td>
+              <td>${currency.format(average(routeData.map(item => item.cost)))}</td>
+              <td>${primaryIssue}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    routeFilter.addEventListener("change", updateDashboard);
+    vehicleFilter.addEventListener("change", updateDashboard);
+
+    resetButton.addEventListener("click", () => {
+      routeFilter.value = "All";
+      vehicleFilter.value = "All";
+      updateDashboard();
+    });
+
+    populateFilters();
+    updateDashboard();
+  </script>
+</body>
+</html>
